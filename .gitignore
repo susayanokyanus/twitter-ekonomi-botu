@@ -1,0 +1,35 @@
+# Ortam değişkenleri
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs ve data
+data/
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Selenium
+cookies/
+*.pkl
+
+# Geçici dosyalar
+*.tmp
+*.temp
