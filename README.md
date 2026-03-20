@@ -15,7 +15,7 @@ Gemini AI destekli, otomatik tweet atan ekonomi botu. ABD finans haberlerini Tü
 
 ```bash
 # Klonla
-git clone https://github.com/KULLANICI_ADI/twitter-ekonomi-botu.git
+git clone https://github.com/susayanokyanus/twitter-ekonomi-botu.git
 cd twitter-ekonomi-botu
 
 # Virtual environment
