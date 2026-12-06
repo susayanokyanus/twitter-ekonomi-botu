@@ -1,119 +1,45 @@
 #!/bin/bash
-# Twitter Bot Başlatıcı Script (Gemini AI + İçerik Takvimi)
-# =========================================================
-
-# Dizine git
+# Yatırım Tweet Botu başlatıcı
 cd "$(dirname "$0")"
+mkdir -p data
 
-# Virtual environment varsa aktifleştir
-if [ -d "../venv" ]; then
-    source ../venv/bin/activate
+if [ -x venv/bin/python ]; then
+    PY=venv/bin/python
+else
+    PY=python3
 fi
 
-# Gerekli paketleri kontrol et
-pip install -q schedule tweepy google-generativeai python-dotenv beautifulsoup4 requests 2>/dev/null
-
-# Argümanlara göre çalıştır
 case "$1" in
-    "start")
-        # Otomatik zamanlayıcıyı başlat (günde 3 tweet)
-        echo "🤖 Twitter Bot Başlatılıyor..."
-        echo "📅 İçerik takvimine göre günde 3 tweet"
-        echo "⏰ Saatler: 09:00, 14:00, 19:00"
-        echo ""
-        python auto_scheduler.py --start
+    start)      exec "$PY" telegram_bot.py ;;
+    background)
+        nohup "$PY" telegram_bot.py >> data/bot.log 2>&1 &
+        echo $! > data/bot.pid
+        echo "✅ Bot arka planda (PID $(cat data/bot.pid)). Log: data/bot.log"
         ;;
-    
-    "now")
-        # Hemen tweet at
-        echo "📤 Tweet gönderiliyor..."
-        python twitter_api.py --gemini "$2"
-        ;;
-    
-    "calendar")
-        # İçerik takvimini göster
-        python auto_scheduler.py --calendar
-        ;;
-    
-    "test")
-        # API bağlantı testi
-        echo "🧪 Bağlantı testi..."
-        python twitter_api.py --test
-        ;;
-    
-    "news")
-        # Güncel haberleri göster
-        echo "📰 Güncel Bloomberg HT haberleri..."
-        python news_scraper.py
-        ;;
-    
-    "generate")
-        # Tweet üret (göndermeden)
-        if [ -n "$2" ]; then
-            echo "📝 Tweet üretiliyor (tür: $2)..."
+    stop)
+        if [ -f data/bot.pid ] && kill "$(cat data/bot.pid)" 2>/dev/null; then
+            # Süreç tamamen kapanana kadar bekle (en fazla 15 sn)
+            for _ in $(seq 30); do kill -0 "$(cat data/bot.pid)" 2>/dev/null || break; sleep 0.5; done
+            rm -f data/bot.pid; echo "✅ Bot durduruldu"
         else
-            echo "📝 Tweet üretiliyor..."
-        fi
-        python -c "
-from gemini_manager import GeminiManager
-g = GeminiManager()
-r = g.generate_full_tweet('$2' if '$2' else None)
-print(f'''
-📝 Tweet:
-{r['full_tweet']}
-
-Karakter: {len(r['full_tweet'])}/280
-Tür: {r['type']}
-''')
-"
-        ;;
-    
-    "background")
-        # Arka planda başlat
-        echo "🚀 Bot arka planda başlatılıyor..."
-        nohup python auto_scheduler.py --start > data/bot.log 2>&1 &
-        echo "✅ Bot PID: $!"
-        echo "📁 Log: data/bot.log"
-        echo ""
-        echo "Durdurmak için: kill $!"
-        ;;
-    
-    "stop")
-        # Arka plan işlemini durdur
-        pkill -f "auto_scheduler.py"
-        echo "✅ Bot durduruldu"
-        ;;
-    
-    "log")
-        # Log dosyasını göster
-        if [ -f "data/bot.log" ]; then
-            tail -50 data/bot.log
-        else
-            echo "Log dosyası bulunamadı"
+            echo "Çalışan bot bulunamadı"
         fi
         ;;
-    
+    scan)       "$PY" opportunity_extractor.py "${@:2}" ;;
+    reports)    "$PY" report_reader.py ;;
+    test)       "$PY" twitter_api.py ;;
+    log)        tail -50 data/bot.log ;;
     *)
-        echo "🤖 Twitter Ekonomi Botu (Gemini AI + İçerik Takvimi)"
-        echo "===================================================="
-        echo ""
-        echo "Kullanım: $0 <komut>"
-        echo ""
-        echo "Komutlar:"
-        echo "  start      - Zamanlayıcıyı başlat (günde 3 tweet)"
-        echo "  background - Arka planda başlat"
-        echo "  stop       - Arka plan botunu durdur"
-        echo "  now        - Hemen tweet at [morning|afternoon|evening|tip|question]"
-        echo "  generate   - Tweet üret (göndermeden)"
-        echo "  calendar   - İçerik takvimini göster"
-        echo "  news       - Güncel haberleri göster"
-        echo "  test       - API bağlantı testi"
-        echo "  log        - Log dosyasını göster"
-        echo ""
-        echo "Örnekler:"
-        echo "  $0 start           # Botu başlat"
-        echo "  $0 now morning     # Sabah tweeti at"
-        echo "  $0 generate tip    # İpucu tweeti üret"
-        echo "  $0 background      # Arka planda çalıştır"
+        cat <<USAGE
+Kullanım: $0 <komut>
+
+  start       Telegram botunu başlat (zamanlayıcı + onay)
+  background  Arka planda başlat
+  stop        Arka plandaki botu durdur
+  scan        Raporları tara, fırsat havuzunu güncelle (--force: hepsini yeniden işle)
+  reports     Bulunan rapor dosyalarını listele
+  test        X API bağlantı testi
+  log         Son log satırları
+USAGE
         ;;
 esac

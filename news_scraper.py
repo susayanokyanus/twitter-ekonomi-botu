@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Çoklu Haber Kaynağı Çekici
-Bloomberg HT + ABD finans sitelerinden haber çeker.
+ABD finans sitelerinden haber başlıkları çeker.
 """
 
 import requests
@@ -224,15 +224,6 @@ class MultiNewsSource:
             summary += f"{i}. {news['title']}{lang_note}\n"
         
         return summary
-
-
-# Eski sınıf uyumluluğu için
-class BloombergNews(MultiNewsSource):
-    """Geriye uyumluluk için."""
-    
-    def fetch_headlines(self, limit: int = 5) -> List[Dict]:
-        """Bloomberg HT'den haber çeker."""
-        return self.fetch_from_source('bloomberg_ht', limit)
 
 
 def main():
